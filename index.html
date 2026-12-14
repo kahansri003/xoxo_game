@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XOXO - Tic Tac Toe</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #101725;
+      color: #f4f7ff;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 16px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at 50% 20%, rgba(32, 54, 83, .46), transparent 58%),
+        #101725;
+    }
+
+    .game {
+      width: min(100%, 340px);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 18px;
+      font-size: 32px;
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: 5px;
+      background: linear-gradient(90deg, #39c7ff 12%, #9a8bff 52%, #ff62a7 88%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      margin: 0 auto 12px;
+      border-radius: 12px;
+      background: #172131;
+    }
+
+    .mode-button {
+      min-height: 38px;
+      border: 0;
+      border-radius: 9px;
+      color: #9aa8bd;
+      background: transparent;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .18s ease, color .18s ease;
+    }
+
+    .mode-button[aria-pressed="true"] {
+      color: #f4f7ff;
+      background: #29364b;
+      box-shadow: 0 2px 8px #0b111b66;
+    }
+
+    .scores {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .score {
+      padding: 9px 5px 8px;
+      border-radius: 11px;
+      background: #182232;
+      color: #9aa8bd;
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .score strong {
+      display: block;
+      margin-top: 2px;
+      color: #f3f6ff;
+      font-size: 21px;
+      line-height: 1.15;
+    }
+
+    .score-x { box-shadow: inset 0 -3px #39c7ff; }
+    .score-o { box-shadow: inset 0 -3px #ff62a7; }
+
+    #status {
+      min-height: 23px;
+      margin: 0 0 12px;
+      color: #e4eaf5;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+      aspect-ratio: 1;
+    }
+
+    .cell {
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      min-height: 0;
+      border: 1px solid rgba(255, 255, 255, .035);
+      border-radius: 13px;
+      background: #222e40;
+      color: #f5f7ff;
+      font: inherit;
+      font-size: clamp(42px, 13vw, 66px);
+      font-weight: 800;
+      cursor: pointer;
+      transition: background .15s ease, transform .15s ease, border-color .15s ease;
+    }
+
+    .cell:empty:hover:not(:disabled) {
+      transform: translateY(-2px);
+      background: #2a384d;
+      border-color: #44546d;
+    }
+
+    .cell:disabled { cursor: default; }
+    .cell.mark-x { color: #39c7ff; }
+    .cell.mark-o { color: #ff62a7; }
+    .cell.winner { background: #33465e; border-color: #7e9bc1; }
+
+    .restart {
+      min-height: 42px;
+      margin-top: 16px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 10px;
+      background: #29364b;
+      color: #f4f7ff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+
+    .restart:hover { background: #35455e; }
+    button:focus-visible { outline: 2px solid #67ccff; outline-offset: 3px; }
+
+    @media (max-height: 650px) {
+      body { padding-top: 16px; padding-bottom: 16px; }
+      h1 { margin-bottom: 12px; }
+      .mode-switch { margin-bottom: 8px; }
+      .scores { margin-bottom: 8px; }
+      #status { margin-bottom: 8px; }
+      .restart { margin-top: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <h1 aria-label="XOXO">XOXO</h1>
+
+    <div class="mode-switch" aria-label="Game mode">
+      <button class="mode-button" id="two-player" type="button" aria-pressed="true">2 Players</button>
+      <button class="mode-button" id="vs-computer" type="button" aria-pressed="false">vs Computer</button>
+    </div>
+
+    <section class="scores" aria-label="Score">
+      <div class="score score-x"><span id="x-label">Player X</span><strong id="x-score">0</strong></div>
+      <div class="score"><span>Draws</span><strong id="draw-score">0</strong></div>
+      <div class="score score-o"><span id="o-label">Player O</span><strong id="o-score">0</strong></div>
+    </section>
+
+    <p id="status" aria-live="polite">Player X's turn</p>
+    <div id="board" role="group" aria-label="Tic-tac-toe board"></div>
+    <button class="restart" id="restart" type="button">New game</button>
+  </main>
+
+  <script>
+    const WINNING_LINES = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    const boardElement = document.getElementById("board");
+    const statusElement = document.getElementById("status");
+    const xScoreElement = document.getElementById("x-score");
+    const oScoreElement = document.getElementById("o-score");
+    const drawScoreElement = document.getElementById("draw-score");
+    const xLabelElement = document.getElementById("x-label");
+    const oLabelElement = document.getElementById("o-label");
+    const twoPlayerButton = document.getElementById("two-player");
+    const computerButton = document.getElementById("vs-computer");
+
+    let board = Array(9).fill("");
+    let turn = "X";
+    let gameOver = false;
+    let computerMode = false;
+    let scores = { X: 0, O: 0, draw: 0 };
+
+    function findResult() {
+      for (const line of WINNING_LINES) {
+        const [first, second, third] = line;
+        if (board[first] && board[first] === board[second] && board[first] === board[third]) {
+          return { winner: board[first], line };
+        }
+      }
+      return board.every(Boolean) ? { winner: "draw", line: [] } : null;
+    }
+
+    function playerName(mark) {
+      return computerMode && mark === "O" ? "Computer" : `Player ${mark}`;
+    }
+
+    function updateStatus() {
+      statusElement.textContent = `${playerName(turn)}'s turn`;
+    }
+
+    function renderBoard(winningLine = []) {
+      boardElement.replaceChildren();
+      board.forEach((mark, index) => {
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = `cell${mark ? ` mark-${mark.toLowerCase()}` : ""}${winningLine.includes(index) ? " winner" : ""}`;
+        cell.textContent = mark;
+        cell.disabled = gameOver || Boolean(mark) || (computerMode && turn === "O");
+        cell.setAttribute("aria-label", mark ? `Square ${index + 1}: ${mark}` : `Square ${index + 1}, empty`);
+        cell.addEventListener("click", () => play(index));
+        boardElement.appendChild(cell);
+      });
+    }
+
+    function finishRound(result) {
+      gameOver = true;
+      if (result.winner === "draw") {
+        scores.draw += 1;
+        statusElement.textContent = "It's a draw!";
+      } else {
+        scores[result.winner] += 1;
+        statusElement.textContent = `${playerName(result.winner)} wins!`;
+      }
+      xScoreElement.textContent = scores.X;
+      oScoreElement.textContent = scores.O;
+      drawScoreElement.textContent = scores.draw;
+      renderBoard(result.line);
+    }
+
+    function play(index) {
+      if (gameOver || board[index] || (computerMode && turn === "O")) return;
+      board[index] = turn;
+
+      const result = findResult();
+      if (result) {
+        finishRound(result);
+        return;
+      }
+
+      turn = turn === "X" ? "O" : "X";
+      updateStatus();
+      renderBoard();
+      if (computerMode && turn === "O") {
+        window.setTimeout(playComputerTurn, 320);
+      }
+    }
+
+    function chooseComputerMove() {
+      const empty = board.map((mark, index) => mark ? -1 : index).filter(index => index !== -1);
+      for (const mark of ["O", "X"]) {
+        for (const index of empty) {
+          board[index] = mark;
+          const wins = Boolean(findResult() && findResult().winner === mark);
+          board[index] = "";
+          if (wins) return index;
+        }
+      }
+      if (empty.includes(4)) return 4;
+      const corners = empty.filter(index => [0, 2, 6, 8].includes(index));
+      if (corners.length) return corners[Math.floor(Math.random() * corners.length)];
+      return empty[Math.floor(Math.random() * empty.length)];
+    }
+
+    function playComputerTurn() {
+      if (gameOver || !computerMode || turn !== "O") return;
+      board[chooseComputerMove()] = "O";
+      const result = findResult();
+      if (result) {
+        finishRound(result);
+        return;
+      }
+      turn = "X";
+      updateStatus();
+      renderBoard();
+    }
+
+    function startNewGame() {
+      board = Array(9).fill("");
+      turn = "X";
+      gameOver = false;
+      updateStatus();
+      renderBoard();
+    }
+
+    function setMode(useComputer) {
+      computerMode = useComputer;
+      twoPlayerButton.setAttribute("aria-pressed", String(!computerMode));
+      computerButton.setAttribute("aria-pressed", String(computerMode));
+      xLabelElement.textContent = computerMode ? "You (X)" : "Player X";
+      oLabelElement.textContent = computerMode ? "Computer" : "Player O";
+      scores = { X: 0, O: 0, draw: 0 };
+      xScoreElement.textContent = "0";
+      oScoreElement.textContent = "0";
+      drawScoreElement.textContent = "0";
+      startNewGame();
+    }
+
+    twoPlayerButton.addEventListener("click", () => setMode(false));
+    computerButton.addEventListener("click", () => setMode(true));
+    document.getElementById("restart").addEventListener("click", startNewGame);
+
+    renderBoard();
+  </script>
+</body>
+</html>
